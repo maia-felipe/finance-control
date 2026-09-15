@@ -501,13 +501,6 @@ export function InvestmentsPage({ month, onMonthChange }: InvestmentsPageProps) 
                       </div>
                     </div>
                     <div className="flex gap-1 flex-shrink-0">
-<<<<<<< HEAD
-                      <Button size="sm" variant="ghost" onClick={() => setAportando(inv)} title="Registrar aporte">+ Aporte</Button>
-                      <Button size="sm" variant="ghost" onClick={() => setResgatando(inv)} title="Registrar resgate" className="text-danger hover:bg-danger-soft">− Resgatar</Button>
-                      <Button size="sm" variant="ghost" onClick={() => setUpdatingValue(inv)} title="Atualizar valor" aria-label="Atualizar valor"><Coins size={14} /></Button>
-                      <Button size="sm" variant="ghost" onClick={() => setEditing(inv)} title="Editar" aria-label="Editar"><Pencil size={14} /></Button>
-                      <Button size="sm" variant="danger" onClick={() => handleDeleteInvestment(inv.id)} title="Excluir" aria-label="Excluir"><Trash2 size={14} /></Button>
-=======
                       <Button size="sm" variant="ghost" onClick={() => setAportando(inv)} title={t('investments.registerContribution')}>+</Button>
                       <Button size="sm" variant="ghost" onClick={() => setResgatando(inv)} title={t('investments.registerWithdrawal')} aria-label={t('investments.registerWithdrawal')}><Minus size={14} /></Button>
                       <Button
@@ -519,7 +512,6 @@ export function InvestmentsPage({ month, onMonthChange }: InvestmentsPageProps) 
                       ><Coins size={14} /></Button>
                       <Button size="sm" variant="ghost" onClick={() => setEditing(inv)} title={t('common.edit')} aria-label={t('common.edit')}><Pencil size={14} /></Button>
                       <Button size="sm" variant="danger" onClick={() => handleDeleteInvestment(inv.id)} title={t('common.delete')} aria-label={t('common.delete')}><Trash2 size={14} /></Button>
->>>>>>> dev
                     </div>
                   </div>
 
@@ -614,23 +606,12 @@ export function InvestmentsPage({ month, onMonthChange }: InvestmentsPageProps) 
       {/* Aportes e resgates do mês */}
       <div className="mt-6">
         <div className="mb-3">
-<<<<<<< HEAD
-          <h2 className="text-sm font-semibold text-content-2 uppercase tracking-wide">Aportes e resgates — <span className="capitalize">{formatMonth(month)}</span></h2>
-          <p className={`text-sm font-semibold mt-0.5 ${totalInvestedMonth >= 0 ? 'text-accent' : 'text-danger'}`}>
-            {totalInvestedMonth >= 0 ? '' : '− '}{formatCurrency(Math.abs(totalInvestedMonth))}
-          </p>
-        </div>
-        <Card className="!p-0 overflow-hidden">
-          {investmentTxs.length === 0 ? (
-            <p className="text-sm text-content-3 text-center py-8">Nenhum aporte ou resgate registrado neste mês.</p>
-=======
           <h2 className="text-sm font-semibold text-content-2 uppercase tracking-wide">{t('investments.contributionsIn', { month: formatMonth(month) })}</h2>
           <p className="text-sm font-semibold text-accent mt-0.5">{money.format(totalInvestedMonth)}</p>
         </div>
         <Card className="!p-0 overflow-hidden">
           {investmentTxs.length === 0 ? (
             <p className="text-sm text-content-3 text-center py-8">{t('transactions.noExpenses')}</p>
->>>>>>> dev
           ) : (
             <div className="divide-y divide-border-subtle">
               {investmentTxs.map(tx => {
@@ -650,19 +631,12 @@ export function InvestmentsPage({ month, onMonthChange }: InvestmentsPageProps) 
                       </div>
                     </div>
                     <div className="flex items-center gap-3 flex-shrink-0 ml-3">
-<<<<<<< HEAD
-                      <span className={`text-sm font-semibold ${isResgate ? 'text-danger' : 'text-accent'}`}>
-                        {isResgate ? '− ' : ''}{formatCurrency(t.amount)}
-                      </span>
-                      <span className={`text-sm font-semibold ${isResgate ? 'text-danger' : 'text-accent'}`}>{isResgate ? '− ' : ''}{formatCurrency(t.amount)}</span>
-=======
                       <span className={`text-sm font-semibold text-right ${isResgate ? 'text-danger' : 'text-accent'}`}>
                         {isResgate ? '− ' : ''}{money.formatIn(tx.amount, tx.currency)}
                         {tx.currency !== money.preferredCurrency && (
                           <span className="block text-xs font-normal text-content-3">≈ {money.format(tx.convertedAmount)}</span>
                         )}
                       </span>
->>>>>>> dev
                       <div className="flex gap-1">
                         <Button size="sm" variant="ghost" onClick={() => setEditingTx(tx)} title={t('common.edit')} aria-label={t('common.edit')}><Pencil size={14} /></Button>
                         <Button size="sm" variant="danger" onClick={() => handleDeleteAporteTx(tx)} title={t('common.delete')} aria-label={t('common.delete')}><Trash2 size={14} /></Button>

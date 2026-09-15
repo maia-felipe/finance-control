@@ -110,9 +110,6 @@ export function Navbar({ activeTab, onTabChange, month, onMonthChange }: NavbarP
           <ThemeToggle />
           {user && (
             <div className="flex items-center gap-2 pl-3 border-l border-border-subtle">
-<<<<<<< HEAD
-              <span className="text-xs text-content-2 truncate max-w-45" title={user.email ?? ''}>{user.email}</span>
-=======
               <button
                 onClick={() => onTabChange('settings')}
                 title={t('settings.title')}
@@ -123,7 +120,6 @@ export function Navbar({ activeTab, onTabChange, month, onMonthChange }: NavbarP
                 <Settings size={14} className="flex-shrink-0" />
                 <span className="truncate">{user.email}</span>
               </button>
->>>>>>> dev
               <button
                 onClick={signOut}
                 title={t('common.signOut')}
