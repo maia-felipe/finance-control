@@ -41,3 +41,6 @@ backup/
 
 #playwright
 .playwright-mcp/
+
+# Agent skills config (local dev tooling)
+docs/agents/
