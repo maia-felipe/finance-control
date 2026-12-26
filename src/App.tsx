@@ -16,6 +16,7 @@ import { SettingsPage } from './components/settings/SettingsPage'
 import { ReportsPage } from './components/reports/ReportsPage'
 import { InvestmentsPage } from './components/investments/InvestmentsPage'
 import { WishlistPage } from './components/wishlist/WishlistPage'
+import { BankPage } from './components/bank/BankPage'
 import { currentMonth } from './utils/formatDate'
 import { requestQuickAdd, isTypingTarget } from './lib/quickAdd'
 import { isAnyModalOpen } from './lib/modalStack'
@@ -78,6 +79,7 @@ function AppContent() {
         {tab === 'wishlist' && <WishlistPage />}
         {tab === 'settings' && <SettingsPage />}
         {tab === 'reports' && <ReportsPage month={month} />}
+        {tab === 'bank' && <BankPage />}
       </main>
     </div>
   )
