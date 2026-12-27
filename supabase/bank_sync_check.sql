@@ -134,12 +134,44 @@ begin
   assert not exists (select 1 from public.transactions where id = 'bank_t_coffee'),
     'accepting deletes it';
 
+  -- A linked entry outlives the bank row
+  assert pg_temp.sync('c4', 'c4b', '[]', array['t_manual']), 'linked removal sync applies';
+  perform public.decide_bank_transactions('[{"id":"t_manual","action":"accept"}]');
+  assert exists (select 1 from public.transactions where id = 'chk_manual'),
+    'accepting a removal keeps a linked transaction';
+  assert not exists (select 1 from public.bank_transactions where id = 't_manual'),
+    'and forgets the bank row';
+
   -- An imported transaction the user deletes does not come back
   delete from public.transactions where id = 'bank_t_salary';
-  assert pg_temp.sync('c4', 'c5', jsonb_build_array(
+  assert pg_temp.sync('c4b', 'c5', jsonb_build_array(
     pg_temp.bank_row('t_salary', '2026-12-05', 900, '{"direction": "in"}'))), 'fifth sync applies';
   assert (select status from public.bank_transactions where id = 't_salary') = 'imported',
     'it does not return to review';
+
+  -- Reconnecting the same bank: new ids, one of two identical rows was ignored
+  assert pg_temp.sync('c5', 'c6', jsonb_build_array(pg_temp.bank_row('t_fee', '2026-12-06', 7))),
+    'sixth sync applies';
+  perform public.decide_bank_transactions('[{"id":"t_fee","action":"ignore"}]');
+  update public.bank_connections set status = 'disconnected'
+  where id = '00000000-0000-0000-0000-0000000000c1';
+  insert into public.bank_connections (id, user_id, institution_id, institution_name, import_from) values
+    ('00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-00000000000a',
+     'ins_check', 'Check Bank', '2026-12-01');
+  insert into public.bank_connection_secrets (connection_id, item_id, access_token) values
+    ('00000000-0000-0000-0000-0000000000c2', 'chk_item2', 'chk_token2');
+  assert public.apply_bank_sync(
+    '00000000-0000-0000-0000-0000000000c2', null, 'd1', now(), null,
+    '[{"id":"chk_acc2","name":"Checking","mask":"0000","type":"depository"}]',
+    jsonb_build_array(
+      pg_temp.bank_row('n_fee1', '2026-12-06', 7, '{"account_id": "chk_acc2", "name": "t_fee"}'),
+      pg_temp.bank_row('n_fee2', '2026-12-06', 7, '{"account_id": "chk_acc2", "name": "t_fee"}')),
+    '{}'), 'reconnect sync applies';
+  assert (select count(*) from public.bank_transactions
+          where id in ('n_fee1', 'n_fee2') and status = 'ignored') = 1,
+    'one ignored row covers one new row';
+  assert not exists (select 1 from public.bank_transactions where id = 't_fee'),
+    'the old copy is gone';
 end $$;
 
 -- What the browser's role can reach

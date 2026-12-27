@@ -121,6 +121,8 @@ export interface BankConnection {
   consentExpiresAt?: string
   /** When the bank last answered Plaid, not when the user last pressed Sync. */
   bankDataAsOf?: string
+  /** Oldest row left unreviewed when this connection was disconnected. */
+  resumeFrom?: string
 }
 
 export interface BankAccount {

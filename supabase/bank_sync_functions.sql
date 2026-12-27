@@ -35,6 +35,7 @@ set search_path = ''
 as $$
 declare
   v_connection public.bank_connections;
+  v_old        record;
 begin
   perform 1 from public.bank_connection_secrets
   where connection_id = p_connection_id and cursor is not distinct from p_expected_cursor
@@ -78,6 +79,32 @@ begin
       when b.bank_change = 'removed' then null
       else b.bank_change
     end;
+
+  -- A new connection gets new ids, so rows ignored on a disconnected one are
+  -- recognised by what the bank says about them. One old row covers one new row.
+  for v_old in
+    select o.id, o.date, o.amount, o.direction, o.currency, o.name, a.mask, a.type
+    from public.bank_transactions o
+    join public.bank_accounts a on a.id = o.account_id
+    join public.bank_connections c on c.id = a.connection_id
+    where c.user_id = v_connection.user_id and c.institution_id = v_connection.institution_id
+      and c.status = 'disconnected' and o.status = 'ignored'
+  loop
+    update public.bank_transactions set status = 'ignored'
+    where id = (
+      select n.id
+      from public.bank_transactions n
+      join public.bank_accounts a on a.id = n.account_id
+      where a.connection_id = p_connection_id and n.status = 'review' and not n.pending
+        and a.mask is not distinct from v_old.mask and a.type = v_old.type
+        and (n.date, n.amount, n.direction, n.name) = (v_old.date, v_old.amount, v_old.direction, v_old.name)
+        and n.currency is not distinct from v_old.currency
+      limit 1
+    );
+    if found then
+      delete from public.bank_transactions where id = v_old.id;
+    end if;
+  end loop;
 
   update public.bank_transactions set bank_change = 'removed'
   where id = any (p_removed) and user_id = v_connection.user_id and transaction_id is not null;
@@ -194,7 +221,9 @@ begin
         where id = v_row.transaction_id and user_id = v_user;
         update public.bank_transactions set bank_change = null where id = v_row.id;
       elsif v_row.bank_change = 'removed' then
-        delete from public.transactions where id = v_row.transaction_id and user_id = v_user;
+        -- Only what this row created. A linked entry was the user's already.
+        delete from public.transactions
+        where id = v_row.transaction_id and id = 'bank_' || v_row.id and user_id = v_user;
         delete from public.bank_transactions where id = v_row.id;
       end if;
 
