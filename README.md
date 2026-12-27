@@ -37,6 +37,7 @@ React + Supabase, with a Brazilian Portuguese (PT-BR) interface.
 | UI / charts  | Recharts, @dnd-kit (drag-and-drop), lucide-react, date-fns           |
 | Backend      | Supabase (Postgres, Row-Level Security, Auth, Edge Functions / Deno) |
 | AI           | Anthropic Claude API (via a Supabase Edge Function)                  |
+| Bank sync    | Plaid (`transactions` only, via Supabase Edge Functions)             |
 | Payments     | Stripe Checkout + webhook (subscription plumbing — see note below)   |
 | Tooling      | ESLint, TypeScript, PWA (vite-plugin-pwa)                            |
 
@@ -48,7 +49,8 @@ React + Supabase, with a Brazilian Portuguese (PT-BR) interface.
   `snake_case`; the TypeScript domain types use `camelCase`, mapped explicitly in each hook.
 - **Edge Functions** ([supabase/functions/](supabase/functions/)) keep secrets server-side:
   `ai-insights` calls the Anthropic API (the API key never reaches the client), and the
-  Stripe functions handle checkout + webhooks.
+  Stripe functions handle checkout + webhooks. The `plaid-*` functions import bank transactions,
+  which wait in a review screen and count in no total until confirmed.
 - **Auth & RLS:** every table is scoped to the authenticated user via Row-Level Security
   policies ([supabase/policies.sql](supabase/policies.sql)).
 - **Domain types** live in [src/types/index.ts](src/types/index.ts); navigation/state is owned
@@ -68,6 +70,7 @@ npm install
 npm run dev      # dev server at http://localhost:5173
 npm run build    # type-check + production build
 npm run lint     # ESLint
+npm test         # bank sync and review rules (Node 22.18+)
 ```
 
 Create a `.env.local` (or `.env`) in the project root:
@@ -79,4 +82,5 @@ VITE_SUPABASE_ANON_KEY=your-anon-key
 
 Then apply the SQL in [supabase/](supabase/) (policies, profiles, etc.) via the Supabase SQL
 editor, and deploy the Edge Functions in [supabase/functions/](supabase/functions/). The
-`ai-insights` function needs an `ANTHROPIC_API_KEY` secret.
+`ai-insights` function needs an `ANTHROPIC_API_KEY` secret. The order of the files and the Plaid setup
+are in [MANUAL_SETUP.md](MANUAL_SETUP.md).

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   LayoutDashboard, ArrowDownCircle, ArrowUpCircle, TrendingUp,
-  Target, Star, Settings, BarChart3, Menu, LogOut, Wallet,
+  Target, Star, Settings, BarChart3, Landmark, Menu, LogOut, Wallet,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { TFunction } from 'i18next'
@@ -10,8 +10,9 @@ import { MonthSelector } from './MonthSelector'
 import { MoreSheet } from './MoreSheet'
 import { ThemeToggle } from '../ui/ThemeToggle'
 import { useAuth } from '../../contexts/AuthContext'
+import { useProfile } from '../../hooks/useProfile'
 
-type Tab = 'dashboard' | 'expenses' | 'income' | 'investments' | 'budget' | 'wishlist' | 'settings' | 'reports'
+type Tab = 'dashboard' | 'expenses' | 'income' | 'investments' | 'budget' | 'wishlist' | 'settings' | 'reports' | 'bank'
 
 interface NavbarProps {
   activeTab: Tab
@@ -36,12 +37,13 @@ const TAB_ICONS: Record<Tab, LucideIcon> = {
   wishlist: Star,
   settings: Settings,
   reports: BarChart3,
+  bank: Landmark,
 }
 
 // 'settings' de propósito fora da lista: não é uma aba, abre pelo email da
 // conta (desktop) ou pelo rodapé do sheet "Mais" (mobile).
 const TAB_ORDER: Tab[] = [
-  'dashboard', 'expenses', 'income', 'investments', 'budget', 'wishlist', 'reports',
+  'dashboard', 'expenses', 'income', 'investments', 'budget', 'wishlist', 'reports', 'bank',
 ]
 
 // Mobile: 4 abas principais na barra inferior; o resto vai para o sheet "Mais"
@@ -69,10 +71,12 @@ function Logo() {
 
 export function Navbar({ activeTab, onTabChange, month, onMonthChange }: NavbarProps) {
   const { user, signOut } = useAuth()
+  const { isAdmin } = useProfile()
   const { t } = useTranslation()
   const [moreOpen, setMoreOpen] = useState(false)
 
-  const tabs = buildTabs(t)
+  // A conexão bancária é só do dono; as Edge Functions recusam os demais.
+  const tabs = buildTabs(t).filter(tab => tab.id !== 'bank' || isAdmin)
   const primaryTabs = tabs.filter(tab => PRIMARY_TABS.includes(tab.id))
   const secondaryTabs = tabs.filter(tab => !PRIMARY_TABS.includes(tab.id))
 

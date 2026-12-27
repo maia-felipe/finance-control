@@ -5,6 +5,7 @@ import { generateId } from '../utils/generateId'
 import { useAuth } from '../contexts/AuthContext'
 import { useFx } from '../contexts/FxContext'
 import { persist } from '../lib/persist'
+import { fetchAllRows } from '../lib/fetchAllRows'
 import { toast } from '../lib/toast'
 import { materializeRecurring } from '../lib/recurring'
 import { currentMonth } from '../utils/formatDate'
@@ -46,11 +47,7 @@ export function useTransactions() {
     function run() {
       // Sem usuário não há o que buscar — as páginas que usam o hook nem montam.
       if (!userId) return
-      supabase
-        .from('transactions')
-        .select('*')
-        .eq('user_id', userId)
-        .order('date', { ascending: false })
+      fetchAllRows('transactions', userId)
         .then(({ data, error }) => {
           if (error) {
             console.error('loadTransactions:', error)
@@ -159,6 +156,6 @@ export function useTransactions() {
 
   return {
     transactions: converted, loading, addTransaction, updateTransaction, deleteTransaction,
-    getByMonth, getCumulativeBalance, retypeByCategory, deleteByInvestmentId, removeByPurchaseRef,
+    getByMonth, getCumulativeBalance, retypeByCategory, deleteByInvestmentId, removeByPurchaseRef, reload,
   }
 }

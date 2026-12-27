@@ -111,3 +111,45 @@ export interface WishlistItem {
   notes?: string
   createdAt: string
 }
+
+export type BankConnectionStatus = 'linking' | 'active' | 'login_required' | 'disconnected'
+
+export interface BankConnection {
+  id: string
+  institutionName: string
+  status: BankConnectionStatus
+  consentExpiresAt?: string
+  /** When the bank last answered Plaid, not when the user last pressed Sync. */
+  bankDataAsOf?: string
+}
+
+export interface BankAccount {
+  id: string
+  connectionId: string
+  name: string
+  mask?: string
+  /** Plaid account type: 'depository', 'credit', … */
+  type: string
+}
+
+/** A bank row waiting for, or already given, the user's decision. */
+export interface BankTransaction {
+  id: string
+  accountId: string
+  date: string
+  amount: number
+  direction: 'in' | 'out'
+  /** Missing when the bank reports something that is not an ISO currency. */
+  currency?: CurrencyCode
+  description: string
+  plaidCategory?: string
+  pending: boolean
+  status: 'review' | 'imported' | 'ignored'
+  bankChange?: 'modified' | 'removed'
+  transactionId?: string
+}
+
+export type BankDecision =
+  | { action: 'import'; categoryId: string }
+  | { action: 'link'; transactionId: string }
+  | { action: 'ignore' | 'restore' | 'accept' | 'keep' }

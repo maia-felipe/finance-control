@@ -35,5 +35,5 @@ export function useProfile() {
     reload()
   }, [reload])
 
-  return { loading, canUseAi: role === 'admin' || role === 'tester' }
+  return { loading, canUseAi: role === 'admin' || role === 'tester', isAdmin: role === 'admin' }
 }
