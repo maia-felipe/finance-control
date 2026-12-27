@@ -7,6 +7,7 @@ const accounts: BankAccount[] = [
   { id: 'checking', connectionId: 'c', name: 'Checking', type: 'depository' },
   { id: 'savings', connectionId: 'c', name: 'Savings', type: 'depository' },
   { id: 'card', connectionId: 'c', name: 'Card', type: 'credit' },
+  { id: 'mortgage', connectionId: 'c', name: 'Mortgage', type: 'loan' },
 ]
 const categories: Category[] = [
   { id: 'food', name: 'Food', type: 'expense', color: '#000' },
@@ -50,6 +51,22 @@ test('a payment received by a card never takes the place of real income', () => 
     'payment received': { kind: 'ignore' },
     paycheck: { kind: 'link', transactionId: 'salary' },
   })
+})
+
+test('a loan counts once, as the payment that left checking', () => {
+  assert.deepEqual(suggest([
+    row('mortgage payment', { plaidCategory: 'LOAN_PAYMENTS_MORTGAGE_PAYMENT' }),
+    row('payment received', { accountId: 'mortgage', direction: 'in' }),
+    row('interest charged', { accountId: 'mortgage', amount: 44 }),
+  ], [typed('unrelated', { amount: 44 })]), {
+    'mortgage payment': { kind: 'import', categoryId: undefined },
+    'payment received': { kind: 'ignore' },
+    'interest charged': { kind: 'ignore' },
+  })
+  assert.deepEqual(suggest([
+    row('sent', { plaidCategory: 'TRANSFER_OUT_ACCOUNT_TRANSFER' }),
+    row('received', { accountId: 'mortgage', direction: 'in' }),
+  ]).sent, { kind: 'decide', reason: 'transfer' })
 })
 
 test('a transfer between linked accounts is not counted, even if one side was decided or is pending', () => {

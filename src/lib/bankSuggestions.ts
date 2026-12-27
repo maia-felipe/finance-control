@@ -72,13 +72,15 @@ export function suggestDecisions(
 ): Map<string, BankSuggestion> {
   const waiting = rows.filter(r => r.status === 'review' && !r.pending)
   const accountTypes = new Map(accounts.map(a => [a.id, a.type]))
-  const ownTransfers = findOwnTransfers(rows)
+  const onLoan = (row: BankTransaction) => accountTypes.get(row.accountId) === 'loan'
+  const ownTransfers = findOwnTransfers(rows.filter(r => !onLoan(r)))
   const alreadyLinked = new Set(rows.map(r => r.transactionId))
-  // Its purchases are already here, so the payment is neither income nor expense.
-  const receivedByCard = (row: BankTransaction) => row.direction === 'in'
+  // The money that counts is on another row: the card's purchases, or the payment
+  // that left checking, which already covers the loan's interest.
+  const countedElsewhere = (row: BankTransaction) => onLoan(row) || row.direction === 'in'
     && (row.plaidCategory === CARD_PAYMENT || (looksLikeTransfer(row) && accountTypes.get(row.accountId) === 'credit'))
   const duplicates = matchClosest(
-    waiting.filter(r => !ownTransfers.has(r.id) && !receivedByCard(r)),
+    waiting.filter(r => !ownTransfers.has(r.id) && !countedElsewhere(r)),
     transactions.filter(t => !alreadyLinked.has(t.id)),
     DUPLICATE_WINDOW_DAYS,
     (row, t) => t.type === typeOf(row) && t.amount === row.amount && t.currency === row.currency,
@@ -86,7 +88,7 @@ export function suggestDecisions(
 
   const suggest = (row: BankTransaction): BankSuggestion => {
     if (!row.currency) return { kind: 'decide', reason: 'no_currency' }
-    if (ownTransfers.has(row.id) || receivedByCard(row)) return { kind: 'ignore' }
+    if (ownTransfers.has(row.id) || countedElsewhere(row)) return { kind: 'ignore' }
     const transactionId = duplicates.get(row.id)
     if (transactionId) return { kind: 'link', transactionId }
     // Paid to a card that is not linked, so its purchases may not be here.

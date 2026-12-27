@@ -33,6 +33,10 @@ create table if not exists public.bank_connections (
   created_at         timestamptz not null default now()
 );
 
+-- Oldest row still unreviewed at disconnect. Those rows are discarded, so the
+-- next connection has to import from here to bring them back.
+alter table public.bank_connections add column if not exists resume_from date;
+
 -- One live connection per bank. Linking Chase twice can break the first link,
 -- and every exchanged token permanently uses one of the 10 Trial Items.
 create unique index if not exists bank_connections_one_live

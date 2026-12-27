@@ -28,6 +28,26 @@ serveAdmin<{ connectionId: string }>('plaid-disconnect', async (caller, { connec
   if (accounts.error) throw accounts.error
   const accountIds = accounts.data.map(a => a.id)
 
+  // Saved before the delete, so that a retry cannot lose it.
+  const oldest = await admin
+    .from('bank_transactions')
+    .select('date')
+    .eq('user_id', userId)
+    .eq('status', 'review')
+    .in('account_id', accountIds)
+    .order('date')
+    .limit(1)
+    .maybeSingle()
+  if (oldest.error) throw oldest.error
+  if (oldest.data) {
+    const resume = await admin
+      .from('bank_connections')
+      .update({ resume_from: oldest.data.date })
+      .eq('id', connectionId)
+      .eq('user_id', userId)
+    if (resume.error) throw resume.error
+  }
+
   const undecided = await admin
     .from('bank_transactions')
     .delete()

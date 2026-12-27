@@ -18,7 +18,10 @@ async function invoke<T>(name: string, body: Record<string, unknown>): Promise<T
   const { data, error } = await supabase.functions.invoke<T>(name, { body })
   if (!error) return data
   console.error(`${name}:`, error)
-  const code: unknown = error instanceof FunctionsHttpError ? (await error.context.json()).error : null
+  // A gateway failure can answer with a page that is not JSON.
+  const code: unknown = error instanceof FunctionsHttpError
+    ? (await error.context.json().catch(() => null))?.error
+    : null
   toast.error(i18n.t(`bank.errors.${isBankErrorCode(code) ? code : 'unexpected'}`))
   return null
 }
@@ -30,6 +33,7 @@ function rowToConnection(row: Record<string, unknown>): BankConnection {
     status: row.status as BankConnection['status'],
     consentExpiresAt: (row.consent_expires_at as string | null) ?? undefined,
     bankDataAsOf: (row.bank_data_as_of as string | null) ?? undefined,
+    resumeFrom: (row.resume_from as string | null) ?? undefined,
   }
 }
 
@@ -76,7 +80,7 @@ export function useBankSync() {
   const reload = useCallback(() => {
     if (!userId) return Promise.resolve()
     return Promise.all([
-      supabase.from('bank_connections').select('*').eq('user_id', userId),
+      supabase.from('bank_connections').select('*').eq('user_id', userId).order('created_at', { ascending: false }),
       supabase.from('bank_accounts').select('*').eq('user_id', userId),
       fetchAllRows('bank_transactions', userId),
     ]).then(([conns, accs, rows]) => {
@@ -137,6 +141,8 @@ export function useBankSync() {
 
   return {
     connection: connections.find(c => c.status !== 'disconnected'),
+    /** The most recent one, since connections are loaded newest first. */
+    lastDisconnected: connections.find(c => c.status === 'disconnected'),
     accounts, bankTransactions, loading,
     createLinkToken, connect, sync, disconnect, decide,
   }

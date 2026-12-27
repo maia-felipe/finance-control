@@ -45,8 +45,9 @@ export function BankPage() {
 
   // When reconnecting after a while, go back far enough to leave no gap.
   const monthStart = `${currentMonth()}-01`
-  const lastDecided = bankTransactions.find(r => r.status !== 'review')?.date ?? monthStart
-  const importFrom = importFromInput ?? (lastDecided < monthStart ? lastDecided : monthStart)
+  const lastDecided = bankTransactions.find(r => r.status !== 'review')?.date
+  const resumeFrom = bank.lastDisconnected?.resumeFrom
+  const importFrom = importFromInput ?? [monthStart, lastDecided, resumeFrom].filter(Boolean).sort()[0]!
 
   const openLink = (renewing?: string) => run(async () => {
     const token = await bank.createLinkToken(renewing)
@@ -99,10 +100,15 @@ export function BankPage() {
   const signedAmount = (row: BankTransaction) =>
     `${row.direction === 'out' ? '-' : '+'}${row.currency ? money.formatIn(row.amount, row.currency) : row.amount.toFixed(2)}`
 
+  /** Matched to an entry that already existed, rather than creating one. */
+  const isLinked = (row: BankTransaction) => row.transactionId !== `bank_${row.id}`
+
   const describeChange = (row: BankTransaction) => {
     const mine = transactions.find(tx => tx.id === row.transactionId)
-    if (row.bankChange === 'removed' || !mine) return t('bank.changeRemoved')
-    return t('bank.changeModified', {
+    if (row.bankChange === 'removed' || !mine) {
+      return t(isLinked(row) ? 'bank.changeRemovedLinked' : 'bank.changeRemoved')
+    }
+    return t(isLinked(row) ? 'bank.changeModifiedLinked' : 'bank.changeModified', {
       amount: signedAmount(row), date: formatDate(row.date),
       current: money.formatIn(mine.amount, mine.currency), currentDate: formatDate(mine.date),
     })
@@ -161,17 +167,26 @@ export function BankPage() {
                 <p className="text-sm font-medium text-content">{row.description}</p>
                 <p className="text-xs text-content-2 mt-0.5">{describeChange(row)}</p>
                 <div className="flex gap-2 mt-2">
-                  <Button
-                    size="sm"
-                    variant={row.bankChange === 'removed' ? 'danger' : 'primary'}
-                    disabled={busy}
-                    onClick={() => decide([{ id: row.id, action: 'accept' }])}
-                  >
-                    {row.bankChange === 'removed' ? t('common.delete') : t('bank.update')}
-                  </Button>
-                  <Button size="sm" variant="secondary" disabled={busy} onClick={() => decide([{ id: row.id, action: 'keep' }])}>
-                    {t('bank.keepMine')}
-                  </Button>
+                  {row.bankChange === 'removed' && isLinked(row) ? (
+                    // The entry stays; accepting frees it to be matched again.
+                    <Button size="sm" disabled={busy} onClick={() => decide([{ id: row.id, action: 'accept' }])}>
+                      {t('bank.dismiss')}
+                    </Button>
+                  ) : (
+                    <>
+                      <Button
+                        size="sm"
+                        variant={row.bankChange === 'removed' ? 'danger' : 'primary'}
+                        disabled={busy}
+                        onClick={() => decide([{ id: row.id, action: 'accept' }])}
+                      >
+                        {row.bankChange === 'removed' ? t('common.delete') : t('bank.update')}
+                      </Button>
+                      <Button size="sm" variant="secondary" disabled={busy} onClick={() => decide([{ id: row.id, action: 'keep' }])}>
+                        {t('bank.keepMine')}
+                      </Button>
+                    </>
+                  )}
                 </div>
               </div>
             ))}

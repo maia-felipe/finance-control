@@ -64,7 +64,7 @@ function Logo() {
       <span className="flex items-center justify-center w-7 h-7 rounded-lg bg-accent-soft text-accent">
         <Wallet size={16} />
       </span>
-      <span className="text-base md:text-lg font-bold text-content tracking-tight">FinanControl</span>
+      <span className="hidden sm:inline text-base md:text-lg font-bold text-content tracking-tight">FinanControl</span>
     </span>
   )
 }
